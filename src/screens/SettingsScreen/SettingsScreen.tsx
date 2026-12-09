@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import InAppReview from 'react-native-in-app-review';
 import LinearGradient from 'react-native-linear-gradient';
 
 import { Icons } from '@/assets/icons/Icons';
+import { LanguagePickerModal } from '@/components/LanguagePickerModal/LanguagePickerModal';
 import { TextView } from '@/components/Primitives/TextView/TextView';
 import {
   GOOGLE_PLAY_SUBSCRIPTIONS_LINK,
@@ -17,23 +18,36 @@ import {
 import { useWebPagesNavigation } from '@/hooks/navigation/useWebPagesNavigation';
 import { useMakeStyles } from '@/hooks/theme/useMakeStyles';
 import { useTheme } from '@/hooks/theme/useTheme';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useDevMode } from '@/hooks/useDevMode';
+import { asStoryLocale, languageDisplayName, toBaseLanguage } from '@/localization/storyLanguage';
 import { useAppLocalization } from '@/localization/useAppLocalization';
 import { AnalyticsService } from '@/services/analytics/analytics';
 import { getStorageData, storage } from '@/services/storage/storage';
 import { StorageKeys } from '@/services/storage/storage.constants';
-import { selectIsFullVersion } from '@/store/user/user.selector';
+import {
+  selectIncludeEnglishFallback,
+  selectIsFullVersion,
+  selectStoryLocale,
+} from '@/store/user/user.selector';
+import { setIncludeEnglishFallback } from '@/store/user/user.slice';
 
 import { MenuItem } from './components/MenuItem/MenuItem';
 import { PromotionBanner } from './components/PromotionBanner/PromotionBanner';
+import { SettingsSwitchRow } from './components/SettingsSwitchRow/SettingsSwitchRow';
 import { makeStyles } from './SettingsScreen.styles';
 
 export const SettingsScreen = () => {
   const styles = useMakeStyles(makeStyles);
   const { colors } = useTheme();
 
+  const dispatch = useAppDispatch();
   const isFullVersion = useAppSelector(selectIsFullVersion);
+  const storyLocale = asStoryLocale(useAppSelector(selectStoryLocale));
+  const includeEnglishFallback = useAppSelector(selectIncludeEnglishFallback) ?? true;
+  const [isLanguagePickerVisible, setIsLanguagePickerVisible] = useState(false);
+  const showEnglishFallback = toBaseLanguage(storyLocale) !== 'en';
 
   const { openPrivacyPolicy, openTermsOfService } = useWebPagesNavigation();
   const { onDevModePress, renderDevModeDialog } = useDevMode();
@@ -74,6 +88,21 @@ export const SettingsScreen = () => {
     }
   }, []);
 
+  const handleOpenLanguagePicker = useCallback(() => {
+    setIsLanguagePickerVisible(true);
+  }, []);
+
+  const handleCloseLanguagePicker = useCallback(() => {
+    setIsLanguagePickerVisible(false);
+  }, []);
+
+  const handleEnglishFallbackChange = useCallback(
+    (value: boolean) => {
+      dispatch(setIncludeEnglishFallback(value));
+    },
+    [dispatch],
+  );
+
   const handleManageSubscriptionPress = useCallback(() => {
     if (IS_ANDROID) {
       Linking.openURL(GOOGLE_PLAY_SUBSCRIPTIONS_LINK);
@@ -99,6 +128,22 @@ export const SettingsScreen = () => {
         </TextView>
 
         {!isFullVersion && <PromotionBanner />}
+
+        <MenuItem
+          icon={<Icons.Info />}
+          title={localize('settings', 'storyLanguage')}
+          value={languageDisplayName(storyLocale)}
+          onPress={handleOpenLanguagePicker}
+        />
+
+        {showEnglishFallback && (
+          <SettingsSwitchRow
+            subtitle={localize('settings', 'includeEnglishStoriesSubtitle')}
+            title={localize('settings', 'includeEnglishStories')}
+            value={includeEnglishFallback}
+            onValueChange={handleEnglishFallbackChange}
+          />
+        )}
 
         {isFullVersion && IS_ANDROID && (
           <MenuItem
@@ -133,6 +178,10 @@ export const SettingsScreen = () => {
         />
 
         {renderDevModeDialog()}
+        <LanguagePickerModal
+          visible={isLanguagePickerVisible}
+          onClose={handleCloseLanguagePicker}
+        />
       </View>
     </LinearGradient>
   );

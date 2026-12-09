@@ -118,7 +118,9 @@ export const DefaultList = React.memo(
             progressViewOffset={insets.top + DEFAULT_HEADER_HEIGHT + 8}
             refreshing={isRefreshing}
             tintColor={colors.white}
-            onRefresh={updateStories}
+            onRefresh={() => {
+              updateStories();
+            }}
           />
         }
         onScroll={onScroll}

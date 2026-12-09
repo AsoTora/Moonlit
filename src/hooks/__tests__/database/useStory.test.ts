@@ -83,6 +83,28 @@ describe('useStory', () => {
     expect(result.current[1]).toBe(1);
   });
 
+  it('returns null when the Realm object is already invalid', async () => {
+    mockStoryNode.isValid = jest.fn().mockReturnValue(false);
+
+    const { result } = await renderHook(() => useStory(1));
+
+    expect(result.current[0]).toBeNull();
+    expect(addListenerMock).not.toHaveBeenCalled();
+  });
+
+  it('clears the story when Realm reports it deleted', async () => {
+    mockStoryNode.isValid = jest.fn().mockReturnValue(true);
+
+    const { result } = await renderHook(() => useStory(1));
+    const listener = addListenerMock.mock.calls[0][0];
+
+    await act(() => {
+      listener(mockStoryNode, { changedProperties: [], deleted: true });
+    });
+
+    expect(result.current[0]).toBeNull();
+  });
+
   it('removes listener on unmount', async () => {
     const { unmount } = await renderHook(() => useStory(1));
 

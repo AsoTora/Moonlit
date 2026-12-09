@@ -70,8 +70,10 @@ export const SmallStoriesPlainList = React.memo(
         return (
           <StoryPreview
             description={item.description}
+            isFallback={!!item.is_fallback}
             isFree={item.is_free}
             isSaved={mapStoriesToSaved.get(item.id)}
+            locale={item.locale}
             previewURL={getImageFilePathForStory(item, 'small')}
             showSaveButton={showSaveButton}
             source={source ?? SOURCE.CONTENT}

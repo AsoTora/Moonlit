@@ -10,9 +10,10 @@ interface MenuItemProps {
   icon: React.ReactElement;
   title: string;
   onPress?: () => void;
+  value?: string;
 }
 
-export const MenuItem = ({ icon, onPress, title }: MenuItemProps) => {
+export const MenuItem = ({ icon, onPress, title, value }: MenuItemProps) => {
   const styles = useMakeStyles(makeStyles);
 
   return (
@@ -22,6 +23,11 @@ export const MenuItem = ({ icon, onPress, title }: MenuItemProps) => {
       <TextView style={styles.title} type='medium'>
         {title}
       </TextView>
+      {!!value && (
+        <TextView numberOfLines={1} style={styles.value}>
+          {value}
+        </TextView>
+      )}
     </TouchableOpacity>
   );
 };

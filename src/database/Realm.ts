@@ -115,12 +115,17 @@ export class RealmDB<ObjectType> {
 
   objects = () => this.instance.objects<ObjectType>(this.objectName);
 
-  upsert = (input: Array<ObjectType> | ObjectType) =>
+  upsert = (input: Array<ObjectType> | ObjectType, shouldCommit?: () => boolean) =>
     new Promise<[Array<ObjectType>, Array<{ err: Error; object: ObjectType }>]>((res) => {
       const upserted: Array<ObjectType> = [];
       const notUpserted: Array<{ err: Error; object: ObjectType }> = [];
 
       this.performAfterTransactionComplete(() => {
+        if (shouldCommit && !shouldCommit()) {
+          res([upserted, notUpserted]);
+          return;
+        }
+
         this.instance.write(() => {
           if (Array.isArray(input)) {
             input.forEach((object) => {
@@ -156,12 +161,17 @@ export class RealmDB<ObjectType> {
 
   delete = (
     input: Array<ObjectType | number> | Realm.Results<ObjectType> | ObjectType | number,
+    shouldCommit?: () => boolean,
   ) => {
     if (!input) {
       return;
     }
 
     this.performAfterTransactionComplete(() => {
+      if (shouldCommit && !shouldCommit()) {
+        return;
+      }
+
       this.instance.write(() => {
         if (Array.isArray(input)) {
           input.forEach((data) => {
@@ -190,8 +200,12 @@ export class RealmDB<ObjectType> {
     });
   };
 
-  modify = (callback: () => void) => {
+  modify = (callback: () => void, shouldCommit?: () => boolean) => {
     this.performAfterTransactionComplete(() => {
+      if (shouldCommit && !shouldCommit()) {
+        return;
+      }
+
       try {
         this.instance.write(callback);
       } catch (err) {
@@ -200,11 +214,15 @@ export class RealmDB<ObjectType> {
     });
   };
 
-  update = (ids: Array<number>, updater: (object: ObjectType) => void) => {
+  update = (
+    ids: Array<number>,
+    updater: (object: ObjectType) => void,
+    shouldCommit?: () => boolean,
+  ) => {
     this.modify(() => {
       const [foundObjects] = this.fetch(ids);
       foundObjects.forEach((object) => updater(object));
-    });
+    }, shouldCommit);
   };
 
   updateSelected = (filter: string, updater: (object: ObjectType) => void) => {

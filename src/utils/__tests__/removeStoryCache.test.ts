@@ -7,6 +7,7 @@ import { removeStoryCache } from '../documents/removeStoryCache';
 
 jest.mock('react-native-fs', () => ({
   DocumentDirectoryPath: '/mock/Documents',
+  exists: jest.fn().mockResolvedValue(true),
   unlink: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -84,5 +85,26 @@ describe('removeStoryCache', () => {
     await removeStoryCache(story);
 
     expect(RNFS.unlink).not.toHaveBeenCalled();
+  });
+
+  it('treats a missing cover file as already removed', async () => {
+    (RNFS.exists as jest.Mock).mockResolvedValue(false);
+    const story = createMockStory({
+      full_cover_cached_name: '1.jpg',
+    });
+
+    await removeStoryCache(story);
+
+    expect(RNFS.unlink).not.toHaveBeenCalled();
+  });
+
+  it('treats ENOENT from unlink as already removed', async () => {
+    (RNFS.exists as jest.Mock).mockResolvedValue(true);
+    (RNFS.unlink as jest.Mock).mockRejectedValueOnce({ code: 'ENOENT' });
+    const story = createMockStory({
+      small_cover_cached_name: '1_sm.webp',
+    });
+
+    await expect(removeStoryCache(story)).resolves.toBeUndefined();
   });
 });

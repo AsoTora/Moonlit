@@ -19,6 +19,9 @@ export interface StorySchema {
   updated_at_timestamp: number;
   colors?: ColorSchema | null;
   full_cover_cached_name?: string | null;
+  is_fallback?: boolean | null;
+  is_in_catalog?: boolean | null;
+  locale?: string | null;
   medium_cover_cached_name?: string | null;
   played_at_timestamp?: number;
   saved_at_timestamp?: number;

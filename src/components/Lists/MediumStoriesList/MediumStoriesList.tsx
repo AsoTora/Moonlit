@@ -42,8 +42,10 @@ export function MediumStoriesList({
       return (
         <StoryPreview
           description={item.description}
+          isFallback={!!item.is_fallback}
           isFree={item.is_free}
           isImageLoaded={isImageLoaded}
+          locale={item.locale}
           previewURL={getImageFilePathForStory(item, 'medium')}
           source={SOURCE.CONTENT}
           storyId={item.id}

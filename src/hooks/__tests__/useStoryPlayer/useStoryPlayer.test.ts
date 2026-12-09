@@ -1,7 +1,9 @@
 import { DeviceEventEmitter } from 'react-native';
 
 import { act, renderHook } from '@testing-library/react-native';
+import RNFS from 'react-native-fs';
 
+import { SANDBOX } from '@/constants/common';
 import { AudioRecordingsDB } from '@/database';
 import { useAudioRecording } from '@/hooks/database/useAudioRecording';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -9,6 +11,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useStoryPlayer } from '@/hooks/useStoryPlayer/useStoryPlayer';
 import { audioPlayer } from '@/native_modules/MNTAudioPlayer/ts/NativeMNTAudioPlayerManager';
 import { startPlaying, stopPlaying } from '@/store/player/player.slice';
+import { generateAudioRecordingCachedName } from '@/utils/generators/generateAudioRecordingCachedName';
 
 jest.unmock('@/hooks/useStoryPlayer/useStoryPlayer');
 
@@ -83,6 +86,10 @@ describe('useStoryPlayer', () => {
       filePath: 'test.mp3',
       isPlaying: false,
       playingTime: 0,
+    });
+    (RNFS.exists as jest.Mock).mockResolvedValue(true);
+    (RNFS.downloadFile as jest.Mock).mockReturnValue({
+      promise: Promise.resolve({ statusCode: 200 }),
     });
   });
 
@@ -237,5 +244,105 @@ describe('useStoryPlayer', () => {
 
     expect(mockDispatch).toHaveBeenCalledWith(stopPlaying());
     expect(result.current.playedTime).toBe(12);
+  });
+
+  it('plays the versioned cache file when the recording key is stable', async () => {
+    const recording = {
+      audio_url: 'https://cdn.example/story.mp3',
+      cached_name: undefined,
+      cover_url: 'https://cdn.example/cover.jpg',
+      created_at_timestamp: 1,
+      duration: 100,
+      id: 10,
+      is_free: true,
+      locale: 'en',
+      name: 'Narrator',
+      played_time: 0,
+      size: 100,
+      story_id: 1,
+      updated_at_timestamp: 5,
+      voice_id: 1,
+      voice_name: 'Narrator',
+    };
+    const expectedName = generateAudioRecordingCachedName(recording);
+
+    (useAudioRecording as jest.Mock).mockReturnValue([recording, 1]);
+    (AudioRecordingsDB.object as jest.Mock).mockReturnValue(recording);
+    (RNFS.exists as jest.Mock).mockResolvedValue(false);
+    (audioPlayer.setToPlayFile as jest.Mock).mockReturnValue(true);
+    (audioPlayer.startPlayingFromTime as jest.Mock).mockReturnValue(true);
+
+    const { result } = await renderHook(() =>
+      useStoryPlayer({
+        audioRecordingId: 10,
+        coverPath: 'cover.jpg',
+        storyId: 1,
+        title: 'Story Title',
+      }),
+    );
+
+    await act(async () => {
+      result.current.startStoryPlaying();
+      await new Promise(setImmediate);
+      await new Promise(setImmediate);
+    });
+
+    expect(audioPlayer.setToPlayFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        filePath: `${SANDBOX.DOCUMENTS.VOICE}/${expectedName}`,
+      }),
+    );
+  });
+
+  it('does not play bytes downloaded for a recording version that changed', async () => {
+    const baseRecording = {
+      audio_url: 'https://cdn.example/story.mp3',
+      cached_name: undefined,
+      cover_url: 'https://cdn.example/cover.jpg',
+      created_at_timestamp: 1,
+      duration: 100,
+      id: 10,
+      is_free: true,
+      locale: 'en',
+      name: 'Narrator',
+      played_time: 0,
+      size: 100,
+      story_id: 1,
+      updated_at_timestamp: 1,
+      voice_id: 1,
+      voice_name: 'Narrator',
+    };
+    let version = 1;
+
+    (useAudioRecording as jest.Mock).mockReturnValue([baseRecording, 1]);
+    (AudioRecordingsDB.object as jest.Mock).mockImplementation(() => ({
+      ...baseRecording,
+      updated_at_timestamp: version,
+    }));
+    (RNFS.exists as jest.Mock).mockResolvedValue(false);
+    (RNFS.downloadFile as jest.Mock).mockImplementation(() => {
+      version += 1;
+      return { promise: Promise.resolve({ statusCode: 200 }) };
+    });
+    (audioPlayer.setToPlayFile as jest.Mock).mockReturnValue(true);
+
+    const { result } = await renderHook(() =>
+      useStoryPlayer({
+        audioRecordingId: 10,
+        coverPath: 'cover.jpg',
+        storyId: 1,
+        title: 'Story Title',
+      }),
+    );
+
+    await act(async () => {
+      result.current.startStoryPlaying();
+      await new Promise(setImmediate);
+      await new Promise(setImmediate);
+      await new Promise(setImmediate);
+    });
+
+    expect(audioPlayer.setToPlayFile).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith(stopPlaying());
   });
 });

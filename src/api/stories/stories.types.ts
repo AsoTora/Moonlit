@@ -15,6 +15,7 @@ export interface AudioRecording {
   story_id: number;
   updated_at_timestamp: string;
   voices: Voice;
+  locale?: string;
 }
 
 export interface Story {
@@ -35,6 +36,27 @@ export interface Story {
   small_cover_url: string;
   type: number;
   updated_at_timestamp: string;
+  available_locales?: string[];
+  is_fallback?: boolean;
+  locale?: string;
+}
+
+export interface LanguageOption {
+  code: string;
+  english_name: string;
+  fallback_code: string | null;
+  language: string;
+  native_name: string;
+  region: string | null;
+  story_count: number;
+}
+
+export type StoryFallbackMode = 'en' | 'none';
+
+export interface StoryCatalogParams {
+  fallback?: StoryFallbackMode;
+  locale?: string;
+  region?: string | null;
 }
 
 export interface GetStoriesResponse {
@@ -43,4 +65,8 @@ export interface GetStoriesResponse {
 
 export interface GetAudioRecordingsResponse {
   data: AudioRecording[];
+}
+
+export interface GetLanguagesResponse {
+  data: LanguageOption[];
 }

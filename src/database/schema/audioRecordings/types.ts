@@ -12,5 +12,6 @@ export interface AudioRecordingSchema {
   voice_id: number;
   voice_name: string;
   cached_name?: string;
+  locale?: string | null;
   played_time?: number;
 }

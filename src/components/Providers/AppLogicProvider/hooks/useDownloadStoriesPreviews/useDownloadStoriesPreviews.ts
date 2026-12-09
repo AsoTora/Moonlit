@@ -4,6 +4,7 @@ import Realm, { CollectionChangeCallback } from 'realm';
 
 import { StoriesDB } from '@/database';
 import { StorySchema } from '@/database/schema/stories/types';
+import { VISIBLE_CATALOG_FILTER } from '@/hooks/database/useStories';
 import { getStoryCachedNameFieldForCoverType } from '@/utils/urls/getStoryCachedNameFieldForCoverType';
 
 import { processStoriesWithoutPreviews } from './utils/processStoriesWithoutPreviews';
@@ -17,24 +18,31 @@ export function useDownloadStoriesPreviews(areFoldersCreated: boolean) {
     }
 
     const storiesWithoutPreview = StoriesDB.objects().filtered(
-      'small_cover_cached_name == nil && medium_cover_cached_name == nil && full_cover_cached_name == nil',
+      `${VISIBLE_CATALOG_FILTER} && small_cover_cached_name == nil && medium_cover_cached_name == nil && full_cover_cached_name == nil`,
     );
 
     const storiesWithoutMediumPreview = StoriesDB.objects().filtered(
-      'small_cover_cached_name != nil && medium_cover_cached_name == nil && full_cover_cached_name == nil',
+      `${VISIBLE_CATALOG_FILTER} && small_cover_cached_name != nil && medium_cover_cached_name == nil && full_cover_cached_name == nil`,
     );
 
     const storiesWithoutFullPreview = StoriesDB.objects().filtered(
-      'small_cover_cached_name != nil && medium_cover_cached_name != nil && full_cover_cached_name == nil',
+      `${VISIBLE_CATALOG_FILTER} && small_cover_cached_name != nil && medium_cover_cached_name != nil && full_cover_cached_name == nil`,
     );
 
     const previewsListener: CollectionChangeCallback<
       StoryRealmObject,
       [number, StoryRealmObject]
     > = (collection, changes) => {
-      const { insertions } = changes;
-      const stortedCollection = insertions
+      const { insertions, newModifications } = changes;
+      const stortedCollection = [...insertions, ...newModifications]
         .map((index) => collection[index])
+        .filter(
+          (story) =>
+            story.is_in_catalog !== false &&
+            !story.small_cover_cached_name &&
+            !story.medium_cover_cached_name &&
+            !story.full_cover_cached_name,
+        )
         .sort(({ is_featuring }) => (is_featuring ? -1 : 1));
 
       processStoriesWithoutPreviews(

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { BlurView } from '@sbaiahmed1/react-native-blur';
@@ -28,13 +28,23 @@ import { makeStyles } from './SearchBar.styles';
 interface SearchBarPropTypes {
   onChangeText: (text: string) => void;
   value: string;
+  accessory?: ReactNode;
+  accessoryWidth?: number;
   onInputBlur?: () => void;
   onInputFocus?: () => void;
   opacityAnimStyle?: ReturnType<typeof useScrollOpacity>['opacityAnimStyle'];
 }
 
 export const SearchBar = React.memo(
-  ({ onChangeText, onInputBlur, onInputFocus, opacityAnimStyle, value }: SearchBarPropTypes) => {
+  ({
+    accessory,
+    accessoryWidth = 0,
+    onChangeText,
+    onInputBlur,
+    onInputFocus,
+    opacityAnimStyle,
+    value,
+  }: SearchBarPropTypes) => {
     const { horizontalPadding, windowWidth } = useLayout();
     const { localize } = useAppLocalization();
     const [isInputFocused, setIsInputFocused] = useState(false);
@@ -47,9 +57,10 @@ export const SearchBar = React.memo(
     const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
     const isInputFocusedSharedValue = useSharedValue(0);
 
+    const accessorySpace = accessory && !isInputFocused ? accessoryWidth : 0;
     const searchBarBluredWidth = useMemo(
-      () => windowWidth - horizontalPadding * 2,
-      [horizontalPadding, windowWidth],
+      () => windowWidth - horizontalPadding * 2 - accessorySpace,
+      [accessorySpace, horizontalPadding, windowWidth],
     );
     const searchBarFocusedWidth = useMemo(
       () => searchBarBluredWidth - CLOSE_BUTTON_WIDTH - CLOSE_BUTTON_MARGIN_LEFT,
@@ -142,6 +153,7 @@ export const SearchBar = React.memo(
 
             {!!value && <Icons.RoundClose style={styles.closeIcon} onPress={handleRemovePress} />}
           </Animated.View>
+          {accessory && !isInputFocused ? accessory : null}
           <Animated.View style={closeButtonAnimatedStyle}>
             <PressableView style={styles.closeButton} onPress={handleCloseButtonPress}>
               <TextView style={styles.closeButtonText} type='bold'>

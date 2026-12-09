@@ -5,6 +5,8 @@ import Realm, { SortDescriptor } from 'realm';
 import { StoriesDB } from '@/database';
 import { StorySchema } from '@/database/schema/stories/types';
 
+export const VISIBLE_CATALOG_FILTER = 'is_in_catalog != false';
+
 export interface SortConfig {
   reverse: boolean;
   sortDescriptor: keyof StorySchema;
@@ -17,10 +19,11 @@ export function useStories(
 ): [Realm.Results<StorySchema>, number] {
   const stories = useMemo(() => {
     let result = StoriesDB.objects();
+    const catalogFilter = filter
+      ? `(${filter}) && ${VISIBLE_CATALOG_FILTER}`
+      : VISIBLE_CATALOG_FILTER;
 
-    if (filter) {
-      result = result.filtered(filter);
-    }
+    result = result.filtered(catalogFilter);
 
     const configs: SortConfig[] = sortConfigs || [
       {

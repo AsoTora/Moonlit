@@ -26,8 +26,10 @@ export function LargeStoriesList({ stories, storiesVersion, tab }: LargeStoriesL
       return (
         <StoryPreview
           description={item.description}
+          isFallback={!!item.is_fallback}
           isFree={item.is_free}
           isImageLoaded={isImageLoaded}
+          locale={item.locale}
           previewURL={getImageFilePathForStory(item, 'full')}
           source={SOURCE.CONTENT}
           storyId={item.id}

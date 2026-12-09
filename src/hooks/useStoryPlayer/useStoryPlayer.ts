@@ -103,44 +103,87 @@ export function useStoryPlayer({
   }, [reduxDispatch]);
 
   const downloadAudioRecording = useCallback(async () => {
-    let selectedAudioRecordingCachedName = selectedAudioRecording?.cached_name;
+    const recordingId = selectedAudioRecording?.id;
 
-    if (selectedAudioRecording && !selectedAudioRecording.cached_name) {
-      selectedAudioRecordingCachedName = generateAudioRecordingCachedName(selectedAudioRecording);
+    if (!recordingId) {
+      throw new Error('selectedAudioRecordingCachedName is null');
+    }
 
-      if (!selectedAudioRecordingCachedName) {
+    const readExpected = () => {
+      const recording = AudioRecordingsDB.object(recordingId) ?? selectedAudioRecording;
+
+      if (!recording) {
+        return null;
+      }
+
+      const expectedName = generateAudioRecordingCachedName(recording);
+
+      if (!expectedName) {
+        return null;
+      }
+
+      return { expectedName, recording };
+    };
+
+    const maxAttempts = 2;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const current = readExpected();
+
+      if (!current) {
         throw new Error('selectedAudioRecordingCachedName is null');
       }
 
-      const filePath = `${SANDBOX.DOCUMENTS.VOICE}/${selectedAudioRecordingCachedName}`;
+      const filePath = `${SANDBOX.DOCUMENTS.VOICE}/${current.expectedName}`;
+      const cachedNameIsCurrent = current.recording.cached_name === current.expectedName;
+      let versionStillCurrent = true;
 
-      try {
-        const isFileExist = await RNFS.exists(filePath);
-
-        if (!isFileExist) {
+      if (!cachedNameIsCurrent) {
+        try {
           setIsLoading(true);
+          const isFileExist = await RNFS.exists(filePath);
+          const latestBeforeDownload = readExpected();
 
-          const presingedURL = formatServerFileURLToAbsolutePath(selectedAudioRecording.audio_url);
+          versionStillCurrent = latestBeforeDownload?.expectedName === current.expectedName;
 
-          await RNFS.downloadFile({
-            fromUrl: presingedURL,
-            toFile: filePath,
-          }).promise;
+          if (versionStillCurrent && !isFileExist && latestBeforeDownload) {
+            const presignedURL = formatServerFileURLToAbsolutePath(
+              latestBeforeDownload.recording.audio_url,
+            );
+
+            await RNFS.downloadFile({
+              fromUrl: presignedURL,
+              toFile: filePath,
+            }).promise;
+
+            const latestAfterDownload = readExpected();
+
+            versionStillCurrent = latestAfterDownload?.expectedName === current.expectedName;
+          }
+
+          if (versionStillCurrent) {
+            AudioRecordingsDB.update([recordingId], (recording) => {
+              recording.cached_name = current.expectedName;
+            });
+          }
+        } catch (error) {
+          console.error(error);
+        } finally {
+          setIsLoading(false);
         }
-
-        await AudioRecordingsDB.update([selectedAudioRecording.id], (recording) => {
-          recording.cached_name = selectedAudioRecordingCachedName;
-        });
-      } catch (error) {
-        console.error(error);
       }
 
-      setIsLoading(false);
+      if (versionStillCurrent) {
+        const confirmed = readExpected();
+
+        if (confirmed?.expectedName === current.expectedName) {
+          return filePath;
+        }
+      }
     }
 
-    return `${SANDBOX.DOCUMENTS.VOICE}/${selectedAudioRecordingCachedName}`;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedAudioRecording?.id, selectedAudioRecording?.cached_name]);
+    return null;
+  }, [selectedAudioRecording]);
 
   const downloadAndPlayStory = useCallback(
     async (storySelectedAudioRecordingId: number) => {
@@ -165,6 +208,16 @@ export function useStoryPlayer({
 
         if (storySelectedAudioRecordingId !== audioRecordingIdRef.current) {
           pauseStoryPlaying();
+          return;
+        }
+
+        const liveRecording = AudioRecordingsDB.object(storySelectedAudioRecordingId);
+        const expectedName = liveRecording
+          ? generateAudioRecordingCachedName(liveRecording)
+          : undefined;
+
+        if (!filePath || !expectedName || !filePath.endsWith(`/${expectedName}`)) {
+          reduxDispatch(stopPlaying());
           return;
         }
 

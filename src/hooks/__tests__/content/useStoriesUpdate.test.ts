@@ -3,6 +3,11 @@ import { act, renderHook } from '@testing-library/react-native';
 import { StoriesRepository } from '@/api/stories/stories';
 import { StoriesDB } from '@/database';
 import { useStoriesUpdate } from '@/hooks/content/useStoriesUpdate';
+import {
+  selectIncludeEnglishFallback,
+  selectRegion,
+  selectStoryLocale,
+} from '@/store/user/user.selector';
 import { removeStoryCache } from '@/utils/documents/removeStoryCache';
 
 jest.unmock('@/hooks/content/useStoriesUpdate');
@@ -18,6 +23,7 @@ jest.mock('@/database', () => ({
     delete: jest.fn(),
     object: jest.fn(),
     objects: jest.fn(),
+    update: jest.fn(),
     upsert: jest.fn(),
   },
 }));
@@ -29,6 +35,9 @@ jest.mock('@/utils/documents/removeStoryCache', () => ({
 describe('useStoriesUpdate', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (selectStoryLocale as jest.Mock).mockImplementation(() => 'en');
+    (selectRegion as jest.Mock).mockImplementation(() => null);
+    (selectIncludeEnglishFallback as jest.Mock).mockImplementation(() => true);
   });
 
   const mockApiStories = [
@@ -88,7 +97,12 @@ describe('useStoriesUpdate', () => {
     (StoriesDB.objects as jest.Mock).mockReturnValue([
       { id: 1, is_favorite: true, revision: 1 },
       { id: 2, is_favorite: false, revision: 1 },
-      { id: 3, is_favorite: false, revision: 1 }, // Story 3 not in API, will be deleted
+      {
+        full_cover_cached_name: '3.jpg',
+        id: 3,
+        is_favorite: true,
+        revision: 1,
+      },
     ]);
 
     const { result } = await renderHook(() => useStoriesUpdate(false));
@@ -105,15 +119,32 @@ describe('useStoriesUpdate', () => {
     const upsertCall = (StoriesDB.upsert as jest.Mock).mock.calls[0][0];
     expect(upsertCall).toHaveLength(2);
     expect(upsertCall[0].id).toBe(1);
-    expect(upsertCall[0].is_favorite).toBe(true);
+    expect('is_favorite' in upsertCall[0]).toBe(false);
+    expect(upsertCall[0].is_in_catalog).toBe(true);
     expect(upsertCall[0].created_at_timestamp).toBe(new Date('2023-01-01T00:00:00Z').getTime());
 
     // Verify cache removed for revision changed
     expect(removeStoryCache).toHaveBeenCalledWith({ id: 2, is_favorite: false, revision: 1 });
+    expect(removeStoryCache).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 3,
+      }),
+    );
 
-    // Verify story 3 was removed since it's not in the API
-    expect(removeStoryCache).toHaveBeenCalledWith({ id: 3, is_favorite: false, revision: 1 });
-    expect(StoriesDB.delete).toHaveBeenCalledWith([3]);
+    const hiddenStory = {
+      full_cover_cached_name: '3.jpg',
+      id: 3,
+      is_favorite: true,
+      is_in_catalog: true,
+    };
+    const hideUpdater = (StoriesDB.update as jest.Mock).mock.calls[0][1];
+
+    expect(StoriesDB.update).toHaveBeenCalledWith([3], expect.any(Function), expect.any(Function));
+    expect(StoriesDB.delete).not.toHaveBeenCalled();
+    hideUpdater(hiddenStory);
+    expect(hiddenStory.is_in_catalog).toBe(false);
+    expect(hiddenStory.is_favorite).toBe(true);
+    expect(hiddenStory.full_cover_cached_name).toBe('3.jpg');
   });
 
   it('skips initial load when loadInitially is false', async () => {
@@ -134,6 +165,11 @@ describe('useStoriesUpdate', () => {
     });
 
     expect(StoriesRepository.getStories).toHaveBeenCalledTimes(1);
+    expect(StoriesRepository.getStories).toHaveBeenCalledWith({
+      fallback: 'en',
+      locale: 'en',
+      region: null,
+    });
   });
 
   it('retries update on error when loadInitially is true', async () => {
@@ -155,5 +191,91 @@ describe('useStoriesUpdate', () => {
     });
 
     expect(StoriesRepository.getStories).toHaveBeenCalledTimes(2);
+  });
+
+  it('discards a stale catalog response when a newer request is active', async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+
+    (StoriesRepository.getStories as jest.Mock).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    (StoriesDB.upsert as jest.Mock).mockResolvedValue([null, []]);
+    (StoriesDB.objects as jest.Mock).mockReturnValue([]);
+
+    let storyLocale = 'en';
+    let includeEnglishFallback = true;
+
+    (selectStoryLocale as jest.Mock).mockImplementation(() => storyLocale);
+    (selectRegion as jest.Mock).mockImplementation(() => 'DE');
+    (selectIncludeEnglishFallback as jest.Mock).mockImplementation(() => includeEnglishFallback);
+
+    const { rerender } = await renderHook(() => useStoriesUpdate(true));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    storyLocale = 'de';
+    includeEnglishFallback = false;
+    await rerender({ locale: storyLocale });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      resolvers[0](mockApiStories);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(StoriesDB.upsert).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolvers[1]([{ ...mockApiStories[0], id: 8, locale: 'de' }]);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(StoriesDB.upsert).toHaveBeenCalledTimes(1);
+    expect((StoriesDB.upsert as jest.Mock).mock.calls[0][0][0].id).toBe(8);
+    expect(StoriesRepository.getStories).toHaveBeenLastCalledWith({
+      fallback: 'none',
+      locale: 'de',
+      region: 'DE',
+    });
+  });
+
+  it('does not retry a failed request after the effect is disposed', async () => {
+    let rejectRequest: (reason?: unknown) => void = () => undefined;
+
+    (StoriesRepository.getStories as jest.Mock).mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectRequest = reject;
+        }),
+    );
+    (StoriesDB.upsert as jest.Mock).mockResolvedValue([null, []]);
+    (StoriesDB.objects as jest.Mock).mockReturnValue([]);
+
+    const { unmount } = await renderHook(() => useStoriesUpdate(true));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    await unmount();
+
+    await act(async () => {
+      rejectRequest(new Error('stale failure'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(StoriesRepository.getStories).toHaveBeenCalledTimes(1);
+    expect(StoriesDB.upsert).not.toHaveBeenCalled();
   });
 });

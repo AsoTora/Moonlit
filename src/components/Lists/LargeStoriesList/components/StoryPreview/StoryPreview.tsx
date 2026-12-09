@@ -5,6 +5,7 @@ import LinearGradient from 'react-native-linear-gradient';
 
 import { Icons } from '@/assets/icons/Icons';
 import loonImage from '@/assets/images/moon/moon.png';
+import { LocaleBadge } from '@/components/Lists/LocaleBadge/LocaleBadge';
 import { PressableView } from '@/components/Primitives/PressableView/PressableView';
 import { TextView } from '@/components/Primitives/TextView/TextView';
 import { useHandleStoryPlayerNavigate } from '@/hooks/navigation/useHandleStoryPlayerNavigate';
@@ -25,14 +26,18 @@ interface StoryPreviewPropTypes {
   source: SOURCE;
   storyId: number;
   title: string;
+  isFallback?: boolean;
+  locale?: string | null;
   tab?: TabEventType;
 }
 
 export const StoryPreview = React.memo(
   ({
     description,
+    isFallback,
     isFree,
     isImageLoaded,
+    locale,
     previewURL,
     source,
     storyId,
@@ -78,6 +83,8 @@ export const StoryPreview = React.memo(
             pointerEvents='none'
             style={styles.previewGradient}
           />
+
+          {isFallback && <LocaleBadge locale={locale} />}
 
           {!isFree && !isFullVersion && <Icons.Lock style={styles.lockIcon} />}
 

@@ -2,6 +2,7 @@ import React, { useCallback } from 'react';
 import { Image, View } from 'react-native';
 
 import { Icons } from '@/assets/icons/Icons';
+import { LocaleBadge } from '@/components/Lists/LocaleBadge/LocaleBadge';
 import { PressableView } from '@/components/Primitives/PressableView/PressableView';
 import { TextView } from '@/components/Primitives/TextView/TextView';
 import { useHandleStoryPlayerNavigate } from '@/hooks/navigation/useHandleStoryPlayerNavigate';
@@ -21,7 +22,9 @@ interface StoryPreviewPropTypes {
   source: SOURCE;
   storyId: number;
   title: string;
+  isFallback?: boolean;
   isSaved?: boolean;
+  locale?: string | null;
   onSaveStoryPress?: (storyId: number) => void;
   showSaveButton?: boolean;
   tab?: TabEventType;
@@ -30,8 +33,10 @@ interface StoryPreviewPropTypes {
 export const StoryPreview = React.memo(
   ({
     description,
+    isFallback,
     isFree,
     isSaved,
+    locale,
     onSaveStoryPress,
     previewURL,
     showSaveButton,
@@ -64,6 +69,7 @@ export const StoryPreview = React.memo(
       >
         <View style={styles.imageContainer}>
           <Image source={{ uri: previewURL }} style={styles.preview} />
+          {isFallback && <LocaleBadge locale={locale} />}
           {!isFree && !isFullVersion && <Icons.Lock style={styles.lockIcon} />}
         </View>
         <View style={styles.content}>

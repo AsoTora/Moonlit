@@ -67,8 +67,10 @@ export function SmallStoriesList({
         <StoryPreview
           description={item.description}
           isComingSoon={item.is_coming_soon}
+          isFallback={!!item.is_fallback}
           isFree={item.is_free}
           isImageLoaded={!!item.small_cover_cached_name}
+          locale={item.locale}
           previewURL={getImageFilePathForStory(item, 'small')}
           source={SOURCE.CONTENT}
           storyId={item.id}

@@ -8,16 +8,24 @@ import { promotionLocalization } from './promotion';
 import { settingsLocalization } from './settings';
 import { storiesLocalization } from './stories';
 
+type LocaleCode = 'de' | 'en' | 'es' | 'fr' | 'pl';
+
+const buildLocale = (code: LocaleCode) => ({
+  categories: categoriesLocalization[code],
+  common: commonLocalization[code],
+  favorites: favoritesLocalization[code],
+  home: homeLocalization[code],
+  onboarding: onboardingLocalization[code],
+  paywall: paywallLocalization[code],
+  promotion: promotionLocalization[code],
+  settings: settingsLocalization[code],
+  stories: storiesLocalization[code],
+});
+
 export const localizedResources = {
-  en: {
-    categories: categoriesLocalization.en,
-    common: commonLocalization.en,
-    favorites: favoritesLocalization.en,
-    home: homeLocalization.en,
-    onboarding: onboardingLocalization.en,
-    paywall: paywallLocalization.en,
-    promotion: promotionLocalization.en,
-    settings: settingsLocalization.en,
-    stories: storiesLocalization.en,
-  },
+  de: buildLocale('de'),
+  en: buildLocale('en'),
+  es: buildLocale('es'),
+  fr: buildLocale('fr'),
+  pl: buildLocale('pl'),
 };

@@ -386,14 +386,29 @@ jest.mock('@/localization/useAppLocalization', () => ({
   }),
 }));
 
-jest.mock('@/localization/localization', () => ({
-  localization: {
-    translate: jest.fn((ns: string, key: string) => `${ns}.${key}`),
-  },
-}));
+jest.mock('@/localization/localization', () => {
+  const i18nMock = {
+    changeLanguage: jest.fn(async (lng: string) => {
+      i18nMock.language = lng;
+    }),
+    language: 'en',
+  };
+
+  return {
+    __esModule: true,
+    default: i18nMock,
+    localization: {
+      translate: jest.fn((ns: string, key: string) => `${ns}.${key}`),
+    },
+  };
+});
 
 // Mock react-i18next
 jest.mock('react-i18next', () => ({
+  initReactI18next: {
+    init: jest.fn(),
+    type: '3rdParty',
+  },
   useTranslation: jest.fn().mockReturnValue({
     t: jest.fn((key: string) => key),
   }),
@@ -402,7 +417,10 @@ jest.mock('react-i18next', () => ({
 // Mock store selectors commonly used
 jest.mock('@/store/user/user.selector', () => ({
   selectFreeOfferDays: jest.fn(() => 7),
+  selectIncludeEnglishFallback: jest.fn(() => true),
   selectIsFullVersion: jest.fn(() => false),
+  selectRegion: jest.fn(() => null),
+  selectStoryLocale: jest.fn(() => 'en'),
 }));
 
 jest.mock('@/store/subscription/subscription.selector', () => ({

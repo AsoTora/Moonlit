@@ -11,6 +11,7 @@ export const AudioRecordingSchema: ObjectSchema = {
     duration: 'float',
     id: 'int',
     is_free: 'bool',
+    locale: 'string?',
     name: 'string',
     played_time: {
       default: 0,

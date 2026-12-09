@@ -15,6 +15,12 @@ export const makeStyles = ({ colors, dh, fonts }: MakeStylesProps) =>
     title: {
       ...fonts.size_16,
       color: colors.white,
+      flex: 1,
       marginLeft: 16,
+    },
+    value: {
+      ...fonts.size_14,
+      color: colors.opacityWhite(0.7),
+      marginLeft: 12,
     },
   });

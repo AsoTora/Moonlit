@@ -73,8 +73,8 @@ Screens and hooks must not import SDK packages directly except where noted.
 ## Localization (`src/localization/`)
 
 - **`useAppLocalization`**: `{ localize }` — keys from modular domain files in `src/localization/locals/`.
-- **Domain files**: `stories.ts`, `paywall.ts`, `common.ts`, `home.ts`, etc. — aggregated in `index.ts`.
-- **English only today** — add keys to the relevant domain file, not a monolithic `en.ts`.
+- **Domain files**: `stories.ts`, `paywall.ts`, `common.ts`, `home.ts`, etc. — aggregated in `index.ts` for `de`, `en`, `es`, `fr`, and `pl`.
+- **Story language**: `src/localization/storyLanguage.ts` owns device-locale parsing, UI language mapping, English fallback, and catalog query params. Preferences live on the user slice (`storyLocale`, `includeEnglishFallback`, `region`). `setAppLanguage` maps a BCP-47 tag onto those UI languages. Catalog and audio requests send `locale`, `region`, and `fallback` (`en` or `none`). Realm `Story` stores `locale` and `is_fallback` (schema version 5). Realm `AudioRecording` stores `locale` (schema version 3). Audio cache names include locale and a hash of the audio URL and update time.
 
 ## Analytics
 

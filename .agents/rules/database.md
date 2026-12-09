@@ -15,7 +15,7 @@ This rule outlines guidelines for subscribing to and querying from the Realm dat
 ## Available Data Hooks
 
 - `useStory(storyId, propsToWatch?)`: Retrieves a single `StorySchema` object by its ID and reacts to changes. Use `propsToWatch` (array of property names) to optimize performance by limiting re-renders to explicit property changes.
-- `useStories(filter?, sortConfigs?, maxNum?)`: Retrieves a reactive list of `StorySchema` objects, with optional filtering (via Realm string queries), custom sorting logic, and returning limits.
+- `useStories(filter?, sortConfigs?, maxNum?)`: Retrieves a reactive list of `StorySchema` objects, with optional filtering (via Realm string queries), custom sorting logic, and returning limits. Every query also requires `is_in_catalog != false`. A language or fallback change marks stories missing from that catalog `is_in_catalog: false` and leaves `is_favorite`, play history, and cached covers on the row. Favorites use this hook, so a hidden favorite stays saved and shows again when its catalog returns. `useStory` still loads a story by id and returns null when the Realm object is deleted or invalid.
 - `useAudioRecording(audioRecordingId, propsToWatch?)`: Retrieves a single `AudioRecordingSchema` object by ID and reacts to its changes. Similar to `useStory`, it supports `propsToWatch` optimization.
 - `useAudioRecordings(filter?, sortConfig?)`: Retrieves a reactive list of `AudioRecordingSchema` objects, optionally filtered and sorted.
 

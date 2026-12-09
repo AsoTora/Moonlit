@@ -3,6 +3,7 @@ import { Image, View } from 'react-native';
 
 import { Icons } from '@/assets/icons/Icons';
 import loonImage from '@/assets/images/moon/moon.png';
+import { LocaleBadge } from '@/components/Lists/LocaleBadge/LocaleBadge';
 import { PressableView } from '@/components/Primitives/PressableView/PressableView';
 import { TextView } from '@/components/Primitives/TextView/TextView';
 import { useHandleStoryPlayerNavigate } from '@/hooks/navigation/useHandleStoryPlayerNavigate';
@@ -26,6 +27,8 @@ interface StoryPreviewPropTypes {
   source: SOURCE;
   storyId: number;
   title: string;
+  isFallback?: boolean;
+  locale?: string | null;
   tab?: TabEventType;
 }
 
@@ -33,8 +36,10 @@ export const StoryPreview = memo(
   ({
     description,
     isComingSoon,
+    isFallback,
     isFree,
     isImageLoaded,
+    locale,
     previewURL,
     source,
     storyId,
@@ -69,6 +74,8 @@ export const StoryPreview = memo(
             source={{ uri: previewURL }}
             style={styles.preview}
           />
+
+          {isFallback && <LocaleBadge locale={locale} />}
 
           {isComingSoon && (
             <>

@@ -17,12 +17,23 @@ export const StorySchema: ObjectSchema = {
       default: false,
       type: 'bool',
     },
+    is_fallback: {
+      default: false,
+      optional: true,
+      type: 'bool',
+    },
     is_favorite: {
       default: false,
       type: 'bool',
     },
     is_featuring: 'bool',
     is_free: 'bool',
+    is_in_catalog: {
+      default: true,
+      optional: true,
+      type: 'bool',
+    },
+    locale: 'string?',
     medium_cover_cached_name: 'string?',
     medium_cover_url: 'string',
     name: 'string',

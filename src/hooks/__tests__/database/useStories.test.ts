@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { StoriesDB } from '@/database';
-import { useStories } from '@/hooks/database/useStories';
+import { useStories, VISIBLE_CATALOG_FILTER } from '@/hooks/database/useStories';
 
 jest.unmock('@/hooks/database/useStories');
 
@@ -47,10 +47,10 @@ describe('useStories', () => {
     const { result } = await renderHook(() => useStories());
 
     expect(StoriesDB.objects).toHaveBeenCalled();
-    expect(mockObjectsResult.filtered).not.toHaveBeenCalled();
+    expect(mockObjectsResult.filtered).toHaveBeenCalledWith(VISIBLE_CATALOG_FILTER);
 
     // Check default sort config
-    expect(mockObjectsResult.sorted).toHaveBeenCalledWith([
+    expect(mockFilteredResult.sorted).toHaveBeenCalledWith([
       ['is_coming_soon', false],
       ['updated_at_timestamp', true],
     ]);
@@ -62,8 +62,18 @@ describe('useStories', () => {
   it('applies provided filter correctly', async () => {
     await renderHook(() => useStories('is_free = true'));
 
-    expect(mockObjectsResult.filtered).toHaveBeenCalledWith('is_free = true');
+    expect(mockObjectsResult.filtered).toHaveBeenCalledWith(
+      `(is_free = true) && ${VISIBLE_CATALOG_FILTER}`,
+    );
     expect(mockFilteredResult.sorted).toHaveBeenCalled();
+  });
+
+  it('keeps favorite queries saved while hiding stories outside the catalog', async () => {
+    await renderHook(() => useStories('is_favorite = true'));
+
+    expect(mockObjectsResult.filtered).toHaveBeenCalledWith(
+      `(is_favorite = true) && ${VISIBLE_CATALOG_FILTER}`,
+    );
   });
 
   it('applies provided sort configs correctly', async () => {
@@ -71,7 +81,8 @@ describe('useStories', () => {
 
     await renderHook(() => useStories(undefined, customSortConfig));
 
-    expect(mockObjectsResult.sorted).toHaveBeenCalledWith([['id', true]]);
+    expect(mockObjectsResult.filtered).toHaveBeenCalledWith(VISIBLE_CATALOG_FILTER);
+    expect(mockFilteredResult.sorted).toHaveBeenCalledWith([['id', true]]);
   });
 
   it('returns sliced results when maxNum is provided', async () => {
