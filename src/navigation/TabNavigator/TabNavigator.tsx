@@ -30,9 +30,21 @@ export const TabNavigator = ({ isInitialRoute = false }: TabNavigatorProps) => {
       screenOptions={rootTabOptions}
       tabBar={renderTabBar}
     >
-      <Tab.Screen component={Home} name={TabRoutes.HOME} />
-      <Tab.Screen component={Favorites} name={TabRoutes.FAVORITES} />
-      <Tab.Screen component={Settings} name={TabRoutes.SETTINGS} />
+      <Tab.Screen
+        component={Home}
+        name={TabRoutes.HOME}
+        options={{ tabBarButtonTestID: 'tab-home' }}
+      />
+      <Tab.Screen
+        component={Favorites}
+        name={TabRoutes.FAVORITES}
+        options={{ tabBarButtonTestID: 'tab-favorites' }}
+      />
+      <Tab.Screen
+        component={Settings}
+        name={TabRoutes.SETTINGS}
+        options={{ tabBarButtonTestID: 'tab-settings' }}
+      />
     </Tab.Navigator>
   );
 };

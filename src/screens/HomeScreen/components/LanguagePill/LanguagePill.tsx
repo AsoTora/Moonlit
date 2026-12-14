@@ -20,6 +20,7 @@ export const LanguagePill = ({ label, onPress }: LanguagePillProps) => {
       accessibilityLabel={localize('settings', 'storyLanguage')}
       accessibilityRole='button'
       style={styles.pill}
+      testID='language-pill-button'
       onPress={onPress}
     >
       <TextView style={styles.label} type='bold'>

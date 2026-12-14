@@ -83,3 +83,7 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# TesterArmy run output. `.e2e/cache/` stays committable.
+.e2e/runs/
+.e2e/reports/

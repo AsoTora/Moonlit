@@ -131,6 +131,7 @@ export const SettingsScreen = () => {
 
         <MenuItem
           icon={<Icons.Info />}
+          testID='settings-story-language-row'
           title={localize('settings', 'storyLanguage')}
           value={languageDisplayName(storyLocale)}
           onPress={handleOpenLanguagePicker}
@@ -139,6 +140,7 @@ export const SettingsScreen = () => {
         {showEnglishFallback && (
           <SettingsSwitchRow
             subtitle={localize('settings', 'includeEnglishStoriesSubtitle')}
+            testID='settings-include-english-switch'
             title={localize('settings', 'includeEnglishStories')}
             value={includeEnglishFallback}
             onValueChange={handleEnglishFallbackChange}

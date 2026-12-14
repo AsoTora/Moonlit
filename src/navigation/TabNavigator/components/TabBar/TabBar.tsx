@@ -99,6 +99,7 @@ export const TabBar = ({ descriptors, navigation, state }: BottomTabBarProps) =>
                   accessibilityRole='button'
                   accessibilityState={isFocused ? { selected: true } : {}}
                   hitSlop={getHitSlop(20)}
+                  testID={options.tabBarButtonTestID}
                   onLongPress={onLongPress}
                   onPress={onPress}
                 >

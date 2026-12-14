@@ -11,11 +11,13 @@ interface SettingsSwitchRowProps {
   title: string;
   value: boolean;
   subtitle?: string;
+  testID?: string;
 }
 
 export const SettingsSwitchRow = ({
   onValueChange,
   subtitle,
+  testID,
   title,
   value,
 }: SettingsSwitchRowProps) => {
@@ -31,6 +33,7 @@ export const SettingsSwitchRow = ({
         {!!subtitle && <TextView style={styles.subtitle}>{subtitle}</TextView>}
       </View>
       <Switch
+        testID={testID}
         thumbColor={colors.white}
         value={value}
         trackColor={{

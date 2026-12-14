@@ -17,7 +17,7 @@ export const LocaleBadge = ({ locale }: LocaleBadgeProps) => {
   const label = toFallbackBadgeLabel(locale, localize('stories', 'fallbackBadge'));
 
   return (
-    <View style={styles.badge}>
+    <View style={styles.badge} testID='story-locale-badge'>
       <TextView style={styles.label} type='bold'>
         {label}
       </TextView>

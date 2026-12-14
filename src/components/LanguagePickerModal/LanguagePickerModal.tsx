@@ -44,6 +44,7 @@ const LanguageOptionRow = ({ isSelected, language, onSelect }: LanguageOptionRow
       accessibilityRole='button'
       accessibilityState={{ selected: isSelected }}
       style={styles.row}
+      testID={`language-option-${language.code}`}
       onPress={handlePress}
     >
       <View style={styles.copy}>
@@ -121,8 +122,13 @@ export const LanguagePickerModal = ({ onClose, visible }: LanguagePickerModalPro
 
   return (
     <Modal transparent animationType='fade' visible={visible} onRequestClose={onClose}>
-      <PressableView accessibilityRole='button' style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
+      <PressableView
+        accessibilityRole='button'
+        style={styles.backdrop}
+        testID='language-picker-backdrop'
+        onPress={onClose}
+      />
+      <View style={styles.sheet} testID='language-picker-modal'>
         <TextView style={styles.title} type='bold'>
           {localize('settings', 'language')}
         </TextView>
@@ -149,6 +155,7 @@ export const LanguagePickerModal = ({ onClose, visible }: LanguagePickerModalPro
               </TextView>
             </View>
             <Switch
+              testID='language-picker-fallback-switch'
               thumbColor={colors.white}
               value={includeEnglishFallback}
               trackColor={{
