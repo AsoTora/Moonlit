@@ -2,6 +2,7 @@ import { mobile } from '@e2e-dev/mobile';
 import type { E2EConfig } from 'e2e';
 
 const config = {
+  assertionTimeout: 20_000,
   targets: [
     {
       app: {

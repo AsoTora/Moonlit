@@ -102,7 +102,11 @@ export const GetStartedScreen = () => {
       </View>
 
       <View style={styles.controls}>
-        <GradientButton style={styles.continueButton} onPress={handleContinuePress}>
+        <GradientButton
+          style={styles.continueButton}
+          testID='onboarding-continue-button'
+          onPress={handleContinuePress}
+        >
           {localize('common', 'continue')}
         </GradientButton>
 

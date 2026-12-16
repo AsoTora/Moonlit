@@ -11,6 +11,7 @@ import { StorySchema } from '@/database/schema/stories/types';
 import { useStories } from '@/hooks/database/useStories';
 import { useMakeStyles } from '@/hooks/theme/useMakeStyles';
 import { useTheme } from '@/hooks/theme/useTheme';
+import { useAppLocalization } from '@/localization/useAppLocalization';
 import { RootRoutes } from '@/navigation/RootNavigator/RootNavigator.routes';
 import { TabRoutes } from '@/navigation/TabNavigator/TabNavigator.routes';
 import { navigationService } from '@/services/navigation/navigationService';
@@ -19,15 +20,15 @@ import { getHitSlop } from '@/utils/getHitSlop';
 import { TabBarStoryPlayer } from './components/TabBarStoryPlayer/TabBarStoryPlayer';
 import { makeStyles } from './TabBar.styles';
 
-const MAP_ICON_AND_TITLE_BY_ROUTE: { [key: string]: [typeof Icons.HomeTab, string] } = {
-  [TabRoutes.HOME]: [Icons.HomeTab, 'Home'],
-  [TabRoutes.FAVORITES]: [Icons.FavoritesTab, 'Saved'],
-  [TabRoutes.SETTINGS]: [Icons.SettingsTab, 'Settings'],
-};
-
 export const TabBar = ({ descriptors, navigation, state }: BottomTabBarProps) => {
   const styles = useMakeStyles(makeStyles);
   const { colors } = useTheme();
+  const { localize } = useAppLocalization();
+  const tabs = {
+    [TabRoutes.HOME]: [Icons.HomeTab, localize('home', 'homeTab')],
+    [TabRoutes.FAVORITES]: [Icons.FavoritesTab, localize('common', 'saved')],
+    [TabRoutes.SETTINGS]: [Icons.SettingsTab, localize('settings', 'title')],
+  } as const;
 
   const [recentlyPlayedStories, recentlyPlayedStoriesVersion] = useStories(
     'played_at_timestamp != nil',
@@ -89,13 +90,13 @@ export const TabBar = ({ descriptors, navigation, state }: BottomTabBarProps) =>
                 }
               };
 
-              const [Icon, title] = MAP_ICON_AND_TITLE_BY_ROUTE[route.name as TabRoutes];
+              const [Icon, title] = tabs[route.name as TabRoutes];
 
               return (
                 <TouchableWithoutFeedback
                   key={route.name}
-                  accessibilityHint={`Open ${route.name} screen`}
-                  accessibilityLabel={options.tabBarAccessibilityLabel}
+                  accessibilityHint={localize('home', 'openTab', { data: title })}
+                  accessibilityLabel={options.tabBarAccessibilityLabel ?? title}
                   accessibilityRole='button'
                   accessibilityState={isFocused ? { selected: true } : {}}
                   hitSlop={getHitSlop(20)}

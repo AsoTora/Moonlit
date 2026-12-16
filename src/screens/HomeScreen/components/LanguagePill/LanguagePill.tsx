@@ -16,8 +16,9 @@ export const LanguagePill = ({ label, onPress }: LanguagePillProps) => {
 
   return (
     <PressableView
+      accessible
       accessibilityHint={localize('settings', 'storyLanguage')}
-      accessibilityLabel={localize('settings', 'storyLanguage')}
+      accessibilityLabel={label}
       accessibilityRole='button'
       style={styles.pill}
       testID='language-pill-button'

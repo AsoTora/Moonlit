@@ -21,7 +21,7 @@ describe('HomeScreen', () => {
   it('renders SearchBar with placeholder text', async () => {
     await render(<HomeScreen />);
 
-    expect(screen.getByPlaceholderText('Look for stories')).toBeOnTheScreen();
+    expect(screen.getByPlaceholderText('home.searchPlaceholder')).toBeOnTheScreen();
   });
 
   it('shows DefaultList by default when no search and input not focused', async () => {
@@ -36,7 +36,7 @@ describe('HomeScreen', () => {
   it('shows search results when search text is entered', async () => {
     await render(<HomeScreen />);
 
-    const searchInput = screen.getByPlaceholderText('Look for stories');
+    const searchInput = screen.getByPlaceholderText('home.searchPlaceholder');
     fireEvent.changeText(searchInput, 'cinderella');
 
     expect(screen.toJSON()).toBeTruthy();
@@ -45,7 +45,7 @@ describe('HomeScreen', () => {
   it('shows PopularSearch when input is focused and no search text', async () => {
     await render(<HomeScreen />);
 
-    const searchInput = screen.getByPlaceholderText('Look for stories');
+    const searchInput = screen.getByPlaceholderText('home.searchPlaceholder');
     fireEvent(searchInput, 'focus');
 
     expect(screen.toJSON()).toBeTruthy();

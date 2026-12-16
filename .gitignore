@@ -87,3 +87,6 @@ yarn-error.log
 # TesterArmy run output. `.e2e/cache/` stays committable.
 .e2e/runs/
 .e2e/reports/
+.e2e/results/
+.e2e/report.json
+.e2e/timings.json

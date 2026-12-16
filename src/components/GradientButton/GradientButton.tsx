@@ -16,10 +16,11 @@ interface GradientButtonProps extends Omit<LinearGradientProps, 'colors'> {
   children?: string;
   colors?: Array<string>;
   style?: ViewStyle;
+  testID?: string;
 }
 
 export const GradientButton = memo(
-  ({ children, colors: gradientColors, onPress, style, ...props }: GradientButtonProps) => {
+  ({ children, colors: gradientColors, onPress, style, testID, ...props }: GradientButtonProps) => {
     const styles = useMakeStyles(makeStyles);
 
     const { colors } = useTheme();
@@ -29,7 +30,13 @@ export const GradientButton = memo(
     }, [colors.gradientButtonEnd, colors.gradientButtonMiddle, colors.gradientButtonStart]);
 
     return (
-      <PressableView style={[styles.button, style]} onPress={onPress}>
+      <PressableView
+        accessible
+        accessibilityRole='button'
+        style={[styles.button, style]}
+        testID={testID}
+        onPress={onPress}
+      >
         <LinearGradient
           useAngle
           angle={45}

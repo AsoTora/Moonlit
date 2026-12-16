@@ -41,6 +41,7 @@ const LanguageOptionRow = ({ isSelected, language, onSelect }: LanguageOptionRow
 
   return (
     <PressableView
+      accessible
       accessibilityRole='button'
       accessibilityState={{ selected: isSelected }}
       style={styles.row}
@@ -123,6 +124,9 @@ export const LanguagePickerModal = ({ onClose, visible }: LanguagePickerModalPro
   return (
     <Modal transparent animationType='fade' visible={visible} onRequestClose={onClose}>
       <PressableView
+        accessible
+        accessibilityHint={localize('settings', 'storyLanguage')}
+        accessibilityLabel={localize('common', 'close')}
         accessibilityRole='button'
         style={styles.backdrop}
         testID='language-picker-backdrop'
